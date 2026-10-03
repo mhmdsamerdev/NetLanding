@@ -7,6 +7,28 @@ on:
 
 jobs:
   test:
+    name: test (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --python ${{ matrix.python }} --extra dev pytest -q
+
+  # Oldest versions pyproject.toml allows, so the declared floors stay true.
+  lowest:
+    name: test (lowest dependencies)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --python 3.11 --isolated --resolution lowest-direct --extra dev pytest -q
+
+  frontend:
+    name: frontend build is up to date
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,7 +38,5 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: uv run --extra dev pytest -q
-      - name: Committed frontend build is up to date
-        run: |
+      - run: |
           uv run python -c "import sys; from netlanding import frontend_build as f; sys.exit('static is stale - run npm run build in frontend' if f.is_stale() else 0)"

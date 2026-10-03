@@ -1,0 +1,20 @@
+name: Latest dependencies
+
+# Early warning: fails when a new release of a dependency breaks the tests.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: test (py${{ matrix.python }}, latest)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --python ${{ matrix.python }} --isolated --upgrade --extra dev pytest -q

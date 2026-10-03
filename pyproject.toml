@@ -21,16 +21,17 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Office/Business :: Financial",
     "Environment :: Web Environment",
     "Framework :: FastAPI",
 ]
 dependencies = [
-    "fastapi==0.111.0",
-    "uvicorn[standard]==0.29.0",
-    "sqlalchemy==2.0.30",
-    "pydantic==2.7.1",
-    "aiofiles>=23.0.0",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.29.0",
+    "sqlalchemy>=2.0.30",
+    "pydantic>=2.7.1",
 ]
 
 [project.optional-dependencies]

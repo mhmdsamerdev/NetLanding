@@ -4,6 +4,8 @@ All notable changes to NetLanding. Release notes on GitHub are taken from the ma
 
 ## [Unreleased]
 
+- Python 3.13 and 3.14 support; dependency versions are now ranges instead of exact pins, and the unused `aiofiles` is dropped.
+
 ## v0.2.0 - 2026-09-29
 
 - Tagging `vX.Y.Z` runs tests, checks the frontend build, publishes to PyPI and creates the GitHub release (GitHub Actions).
