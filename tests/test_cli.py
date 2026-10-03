@@ -11,6 +11,8 @@ from helpers import cli, free_port, request, server
 
 from netlanding import __version__
 
+pytestmark = pytest.mark.slow
+
 posix_only = pytest.mark.skipif(sys.platform == "win32", reason="uses POSIX signals")
 
 

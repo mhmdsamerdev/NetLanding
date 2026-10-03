@@ -11,6 +11,20 @@ from contextlib import contextmanager
 import pytest
 
 
+def reset_db(base_currency: str = "USD") -> None:
+    """Empty every table, add the settings row, and delete all snapshots."""
+    from netlanding import backup, models
+    from netlanding.database import SessionLocal
+
+    with SessionLocal() as db:
+        for m in (models.Entry, models.Source, models.BankAccount, models.Settings):
+            db.query(m).delete()
+        db.add(models.Settings(base_currency=base_currency))
+        db.commit()
+    for p in backup.backups_dir().iterdir():
+        p.unlink()
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))

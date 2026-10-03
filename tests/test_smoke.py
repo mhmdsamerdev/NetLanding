@@ -2,7 +2,10 @@ import json
 import signal
 import sys
 
+import pytest
 from helpers import request, server
+
+pytestmark = pytest.mark.slow
 
 
 def test_real_server_starts_serves_and_stops_cleanly(tmp_path):

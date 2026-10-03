@@ -3,6 +3,7 @@ import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
+from helpers import reset_db
 from sqlalchemy import create_engine
 
 from netlanding import backup, migrations, models
@@ -14,13 +15,7 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def fresh():
-    with SessionLocal() as db:
-        for m in (models.Entry, models.Source, models.BankAccount, models.Settings):
-            db.query(m).delete()
-        db.add(models.Settings(base_currency="USD"))
-        db.commit()
-    for p in backup.backups_dir().iterdir():
-        p.unlink()
+    reset_db()
 
 
 def _preview_apply(payload: dict, mode: str):
@@ -150,3 +145,34 @@ def test_migration_adds_columns_keeps_data_and_is_idempotent(tmp_path):
     assert cols == ["id", "name", "created_at", "default_fee_percent", "clearing_days"]
     assert con.execute("select id, name, default_fee_percent, clearing_days from sources order by id").fetchall() == [
         (1, "Upwork", None, None), (2, "Fiverr", None, None)]
+
+
+def test_duplicate_source_name_is_rejected_on_create():
+    client.post("/api/sources", json={"name": "Upwork"})
+    r = client.post("/api/sources", json={"name": "Upwork"})
+    assert r.status_code == 400 and "already exists" in r.json()["detail"]
+    assert len(client.get("/api/sources").json()) == 1
+
+
+def test_delete_unused_source():
+    sid = client.post("/api/sources", json={"name": "Direct"}).json()["id"]
+    assert client.delete(f"/api/sources/{sid}").status_code == 204
+    assert client.get("/api/sources").json() == []
+    assert client.delete(f"/api/sources/{sid}").status_code == 404
+
+
+@pytest.mark.parametrize("count, wording", [(1, "1 entry"), (2, "2 entries")])
+def test_delete_source_in_use_is_blocked(count, wording):
+    sid = client.post("/api/sources", json={"name": "Upwork"}).json()["id"]
+    for _ in range(count):
+        client.post("/api/entries", json={"project_client_name": "x", "gross_amount": 1, "source_id": sid})
+    r = client.delete(f"/api/sources/{sid}")
+    assert r.status_code == 409 and wording in r.json()["detail"]
+    assert len(client.get("/api/sources").json()) == 1
+
+
+def test_source_can_be_deleted_once_its_entries_are_gone():
+    sid = client.post("/api/sources", json={"name": "Upwork"}).json()["id"]
+    eid = client.post("/api/entries", json={"project_client_name": "x", "gross_amount": 1, "source_id": sid}).json()["id"]
+    client.delete(f"/api/entries/{eid}")
+    assert client.delete(f"/api/sources/{sid}").status_code == 204

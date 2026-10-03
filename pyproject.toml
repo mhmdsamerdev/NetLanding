@@ -71,6 +71,8 @@ include = [
 testpaths = ["tests"]
 pythonpath = ["src"]
 filterwarnings = ["error::DeprecationWarning:netlanding"]
+addopts = "--strict-markers"
+markers = ["slow: starts a real netlanding process (skip with -m \"not slow\")"]
 
 [tool.coverage.run]
 source = ["netlanding"]

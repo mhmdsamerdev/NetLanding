@@ -12,16 +12,9 @@ os.environ.pop("NETLANDING_DB_URL", None)
 def client():
     """API client on an empty database (default USD settings, no snapshots)."""
     from fastapi.testclient import TestClient
+    from helpers import reset_db
 
-    from netlanding import backup, models
-    from netlanding.database import SessionLocal
     from netlanding.main import app
 
-    with SessionLocal() as db:
-        for m in (models.Entry, models.Source, models.BankAccount, models.Settings):
-            db.query(m).delete()
-        db.add(models.Settings(base_currency="USD"))
-        db.commit()
-    for p in backup.backups_dir().iterdir():
-        p.unlink()
+    reset_db()
     return TestClient(app)

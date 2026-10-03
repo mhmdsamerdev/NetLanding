@@ -11,7 +11,7 @@ KEEP_DAILY_DAYS = 30   # then newest per day up to this age
                        # beyond that: newest per month
 INTERVAL = timedelta(hours=24)
 
-_NAME_RE = re.compile(r"^netlanding-\d{8}-\d{6}(-[a-z]+)?(-\d+)?\.db$")
+_NAME_RE = re.compile(r"netlanding-\d{8}-\d{6}(-[a-z]+)?(-\d+)?\.db", re.ASCII)
 
 
 def backups_dir() -> Path:
@@ -30,7 +30,7 @@ def _db_path() -> Path | None:
 
 
 def is_valid_name(name: str) -> bool:
-    return bool(_NAME_RE.match(name))
+    return bool(_NAME_RE.fullmatch(name))
 
 
 def create_snapshot(reason: str = "") -> Path:

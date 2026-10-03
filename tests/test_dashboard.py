@@ -48,6 +48,8 @@ def test_empty_database_is_all_zeros(client):
     assert d["status_counts"] == {"pending": 0, "available": 0, "withdrawn": 0, "in_bank": 0}
     assert (d["per_source_breakdown"], d["available_entries"], d["expiry_warnings"]) == ([], [], [])
     assert (d["month_ready_source"], d["avg_days_to_clear"], d["month_entry_count"]) == (None, 0, 0)
+    assert (d["avg_days_earned_to_bank"], d["available_overdue_days"], d["available_overdue_amount"]) == (0, 0, 0)
+    assert (d["month_pending_net"], d["month_available_net"], d["month_withdrawn_net"], d["month_in_bank_net"]) == (0, 0, 0, 0)
 
 
 def test_all_time_totals(march):
@@ -172,3 +174,69 @@ def test_base_currency_follows_settings(client):
     assert _dash(client)["base_currency"] == "USD"
     client.put("/api/settings", json={"base_currency": "EUR"})
     assert _dash(client)["base_currency"] == "EUR"
+
+
+def test_cleared_this_month_boundaries(client):
+    for net, cleared in ((1, "2026-02-28"), (10, "2026-03-01"), (100, "2026-03-31"), (1000, "2026-04-01")):
+        _post(client, project_client_name="c", gross_amount=net, status="In Bank", date_cleared=cleared)
+    assert _dash(client)["cleared_this_month"] == 110
+
+
+def test_clearing_time_counts_same_day_and_ignores_negative_gaps(client):
+    for cleared in ("2026-03-10", "2026-03-14", "2026-03-05"):  # 0 days, 4 days, and "before it was withdrawn"
+        _post(client, project_client_name="c", gross_amount=1, status="Withdrawn",
+              date_withdrawn="2026-03-10", date_cleared=cleared)
+    assert _dash(client)["avg_days_to_clear"] == 2.0
+
+
+def test_average_days_per_source_uses_every_entry(client):
+    sid = client.post("/api/sources", json={"name": "Upwork"}).json()["id"]
+    for cleared in ("2026-03-15", "2026-03-13"):  # 5 and 3 days
+        _post(client, project_client_name="c", gross_amount=1, source_id=sid, status="In Bank",
+              date_withdrawn="2026-03-10", date_cleared=cleared)
+    assert _dash(client)["avg_days_per_source"] == [{"source_name": "Upwork", "avg_days": 4.0}]
+
+
+def test_days_from_earning_to_bank_never_go_negative(client):
+    for received, cleared in (("2026-03-10", "2026-03-05"), ("2026-03-01", "2026-03-11")):  # clamped to 0, and 10
+        _post(client, project_client_name="c", gross_amount=1, status="In Bank",
+              date_received=received, date_cleared=cleared)
+    assert _dash(client)["avg_days_earned_to_bank"] == 5.0
+
+
+def test_future_availability_date_counts_as_zero_days_waiting(client):
+    _post(client, project_client_name="soon", gross_amount=5, status="Available",
+          date_available=str(date.today() + timedelta(days=5)))
+    assert _dash(client, None)["available_entries"][0]["days_available"] == 0
+
+
+def test_ready_source_is_the_one_with_the_most_available_money_this_month(client):
+    up = client.post("/api/sources", json={"name": "Upwork"}).json()["id"]
+    fv = client.post("/api/sources", json={"name": "Fiverr"}).json()["id"]
+    for source, gross in ((fv, 60), (fv, 50), (up, 100)):  # Fiverr 110 across two entries beats Upwork 100
+        _post(client, project_client_name="r", gross_amount=gross, source_id=source,
+              status="Available", date_received="2026-03-05")
+    assert _dash(client)["month_ready_source"] == "Fiverr"
+
+
+def test_source_with_zero_gross_has_zero_fee_percentage(client):
+    sid = client.post("/api/sources", json={"name": "Gift"}).json()["id"]
+    _post(client, project_client_name="free", gross_amount=0, source_id=sid)
+    assert _dash(client)["per_source_breakdown"] == [
+        {"source_name": "Gift", "total_gross": 0, "total_net": 0, "entry_count": 1, "total_fees": 0, "fee_pct": 0}
+    ]
+
+
+def test_money_is_rounded_to_cents_and_percentages_to_one_decimal(client):
+    sid = client.post("/api/sources", json={"name": "S"}).json()["id"]
+    _post(client, project_client_name="a", gross_amount=0.004, date_received="2026-03-01")
+    _post(client, project_client_name="b", gross_amount=0.004, date_received="2026-03-01")
+    assert _dash(client)["total_gross_all_time"] == 0.01
+
+    _post(client, project_client_name="avail", gross_amount=0.126, status="Available", source_id=sid)
+    assert _dash(client)["available_entries"][0]["amount"] == 0.13
+
+    _post(client, project_client_name="fees", gross_amount=3, platform_fee=1, source_id=sid)
+    by_name = {s["source_name"]: s for s in _dash(client)["per_source_breakdown"]}
+    assert by_name["S"]["fee_pct"] == 32.0  # 1 / 3.126 = 31.99 %, shown to one decimal
+    assert by_name["S"]["total_fees"] == 1.0

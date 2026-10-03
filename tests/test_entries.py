@@ -61,7 +61,7 @@ def test_get_one_and_missing(client):
 def test_list_is_newest_first(client):
     for name in ("first", "second", "third"):
         _make(client, project_client_name=name)
-        time.sleep(0.002)
+        time.sleep(0.02)  # created_at must differ between entries
     assert [e["project_client_name"] for e in client.get("/api/entries").json()] == ["third", "second", "first"]
 
 
@@ -105,6 +105,29 @@ def test_update_null_clears_optional_field(client):
     e = _make(client, notes="x", date_expiry="2026-05-01")
     u = client.put(f"/api/entries/{e['id']}", json={"notes": None, "date_expiry": None}).json()
     assert (u["notes"], u["date_expiry"]) == (None, None)
+
+
+def test_update_can_move_an_entry_to_another_source_and_bank(client):
+    up = client.post("/api/sources", json={"name": "Upwork"}).json()
+    fv = client.post("/api/sources", json={"name": "Fiverr"}).json()
+    wise = client.post("/api/bank-accounts", json={"name": "Wise"}).json()
+    e = _make(client, source_id=up["id"])
+    u = client.put(f"/api/entries/{e['id']}", json={"source_id": fv["id"], "bank_account_id": wise["id"]})
+    assert u.status_code == 200
+    assert (u.json()["source"]["name"], u.json()["bank_account"]["name"]) == ("Fiverr", "Wise")
+    cleared = client.put(f"/api/entries/{e['id']}", json={"source_id": None, "bank_account_id": None}).json()
+    assert (cleared["source"], cleared["bank_account"]) == (None, None)
+
+
+def test_entry_stored_without_fees_reads_back_as_zero(client):
+    from netlanding import models
+    from netlanding.database import SessionLocal
+
+    with SessionLocal() as db:
+        db.add(models.Entry(project_client_name="legacy", gross_amount=10, platform_fee=None, withdrawal_fee=None))
+        db.commit()
+    e = client.get("/api/entries").json()[0]
+    assert (e["platform_fee"], e["withdrawal_fee"], e["net_income"]) == (0, 0, 10)
 
 
 def test_update_unknown_references_and_missing_entry(client):

@@ -44,6 +44,10 @@ def populated(client):
             "notes": rng.choice(NASTY_NOTES),
         })
         assert r.status_code == 201, r.text
+    # leave gaps in the entry ids: a restore must keep ids, not renumber them
+    for entry in client.get("/api/entries").json():
+        if entry["id"] % 7 == 3:
+            assert client.delete(f"/api/entries/{entry['id']}").status_code == 204
     return client
 
 
@@ -80,11 +84,17 @@ def _content(client):
     return sorted(rows, key=lambda e: json.dumps(e, sort_keys=True))
 
 
+def _without_row_ids(dash):
+    waiting = [{k: v for k, v in a.items() if k != "id"} for a in dash["available_entries"]]
+    return {**dash, "base_currency": None, "available_entries": waiting}
+
+
 def test_replace_restores_everything_exactly(populated):
     client = populated
     raw = client.get("/api/data/export.json").content
     before, dash_before = _snapshot(client), client.get("/api/dashboard", params={"month": "2026-06"}).json()
-    assert len(before["entries"]) == 40
+    assert len(before["entries"]) == 34
+    assert [e["id"] for e in before["entries"]][:4] == [1, 2, 4, 5]  # id 3 was deleted
 
     _wipe()
     _import(client, raw, "replace")
@@ -103,9 +113,9 @@ def test_merge_into_empty_database_restores_the_same_content(populated):
     _import(client, raw, "merge")
 
     assert _content(client) == content_before
-    # merge leaves the current settings alone, so only the base currency may differ
+    # merge leaves the current settings alone and assigns new ids, so only those may differ
     dash_after = client.get("/api/dashboard", params={"month": "2026-06"}).json()
-    assert {**dash_after, "base_currency": None} == {**dash_before, "base_currency": None}
+    assert _without_row_ids(dash_after) == _without_row_ids(dash_before)
 
 
 def test_importing_the_same_export_twice_changes_nothing(populated):
@@ -121,7 +131,7 @@ def test_csv_export_matches_entries(populated):
     entries = {e["id"]: e for e in client.get("/api/entries").json()}
     text = client.get("/api/data/export.csv").content.decode("utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(text, newline="")))
-    assert len(rows) == len(entries) == 40
+    assert len(rows) == len(entries) == 34
     for row in rows:
         e = entries[int(row["id"])]
         assert row["project_client_name"] == e["project_client_name"]
