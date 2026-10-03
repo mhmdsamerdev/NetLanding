@@ -17,6 +17,12 @@ Status lifecycle: Pending → Available → Withdrawn → In Bank.
 - Match the surrounding code's style and idioms.
 - Run tests (`tests/`) and check the frontend build before calling something done.
 
+## Tests
+- pytest, one behavior per test, descriptive names (`test_delete_account_in_use_is_blocked`). Use `parametrize` for input variants, `tmp_path` for files and data dirs.
+- API tests use the `client` fixture (`conftest.py`, clean DB). Real-process tests (CLI, smoke) use `tests/helpers.py` with a temp `NETLANDING_DATA_DIR`.
+- Write expected values by hand from the product rules, never copy them from the code's output. A new test must be seen to fail when the behavior breaks.
+- Known bugs go in as `xfail(strict=True)` with a reason. Coverage floor is in `pyproject.toml`; don't lower it.
+
 ## Code comments
 - Short, clear, focused; explain only the code they sit on. No diff/change notes ("added", "now", "was").
 - If you meet an existing comment that breaks this, fix it without asking.
