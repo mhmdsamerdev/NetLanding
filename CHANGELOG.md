@@ -4,6 +4,8 @@ All notable changes to NetLanding. Release notes on GitHub are taken from the ma
 
 ## [Unreleased]
 
+- Fixed: clearing a required entry field (name, amount, currency, status) now gives a validation error instead of a server error.
+- Fixed: the dashboard's default month follows your local date, not UTC, and no longer uses a call removed in future Python versions.
 - Python 3.13 and 3.14 support; dependency versions are now ranges instead of exact pins, and the unused `aiofiles` is dropped.
 
 ## v0.2.0 - 2026-09-29

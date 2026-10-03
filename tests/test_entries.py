@@ -114,11 +114,12 @@ def test_update_unknown_references_and_missing_entry(client):
     assert client.put("/api/entries/999", json={"notes": "x"}).status_code == 404
 
 
-@pytest.mark.xfail(strict=True, reason="explicit null on a required field is not rejected (500)")
-def test_update_null_on_required_field_is_rejected(client):
+@pytest.mark.parametrize("field", ["project_client_name", "gross_amount", "gross_currency", "status"])
+def test_update_null_on_required_field_is_rejected(client, field):
     e = _make(client)
-    r = client.put(f"/api/entries/{e['id']}", json={"gross_amount": None})
+    r = client.put(f"/api/entries/{e['id']}", json={field: None})
     assert r.status_code == 422
+    assert client.get(f"/api/entries/{e['id']}").json()[field] == e[field]
 
 
 def test_delete(client):

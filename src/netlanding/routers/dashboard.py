@@ -1,4 +1,4 @@
-from datetime import datetime, date, timedelta
+from datetime import date, timedelta
 from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -17,11 +17,11 @@ def get_dashboard(
     base_currency = settings.base_currency if settings else "USD"
 
     all_entries = db.query(models.Entry).all()
-    now = datetime.utcnow()
+    today = date.today()
     if month:
         year, mon = int(month[:4]), int(month[5:])
     else:
-        year, mon = now.year, now.month
+        year, mon = today.year, today.month
     month_start = date(year, mon, 1)
     month_end = date(year + (mon == 12), mon % 12 + 1, 1)
 

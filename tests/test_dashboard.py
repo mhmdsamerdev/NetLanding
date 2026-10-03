@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 
 import pytest
 
@@ -149,7 +149,7 @@ def test_december_rolls_into_next_year(client):
 
 
 def test_month_defaults_to_current_month(client):
-    today = datetime.now(timezone.utc).date()
+    today = date.today()
     _post(client, project_client_name="now", gross_amount=42, date_received=str(today))
     d = _dash(client, None)
     assert d["month"] == f"{today:%Y-%m}"

@@ -1,6 +1,6 @@
 from datetime import datetime, date
 from typing import Optional
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, Field, computed_field, field_validator
 
 
 class SourceBase(BaseModel):
@@ -73,6 +73,14 @@ class EntryUpdate(EntryBase):
     withdrawal_fee: Optional[float] = None
     status: Optional[str] = None
 
+    @field_validator("project_client_name", "gross_amount", "gross_currency", "status")
+    @classmethod
+    def _not_null(cls, v):
+        # omitted fields are left unchanged; an explicit null would violate a NOT NULL column
+        if v is None:
+            raise ValueError("cannot be null")
+        return v
+
 
 class EntryOut(EntryBase):
     id: int
@@ -83,12 +91,6 @@ class EntryOut(EntryBase):
     bank_account: Optional[BankAccountOut] = None
 
     model_config = {"from_attributes": True}
-
-    @classmethod
-    def model_validate(cls, obj, *args, **kwargs):
-        if hasattr(obj, "net_income") and callable(getattr(type(obj), "net_income", None)):
-            pass
-        return super().model_validate(obj, *args, **kwargs)
 
 
 class SettingsBase(BaseModel):

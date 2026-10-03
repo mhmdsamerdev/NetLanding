@@ -70,6 +70,7 @@ include = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+filterwarnings = ["error::DeprecationWarning:netlanding"]
 
 [tool.coverage.run]
 source = ["netlanding"]
