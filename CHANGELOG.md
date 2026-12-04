@@ -2,7 +2,7 @@
 
 All notable changes to NetLanding. Release notes on GitHub are taken from the matching `## vX.Y.Z` section.
 
-## [Unreleased]
+## v0.3.0
 
 - Changed: status colors follow the money's progress (amber pending, blue available, purple withdrawn, green in bank), matching on the dashboard.
 - Changed: simpler Entries table: date first, net right-aligned with gross under it only when different, source under the project name, no striping, narrower layout, delete icon on row hover.
