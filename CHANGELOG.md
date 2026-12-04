@@ -4,6 +4,7 @@ All notable changes to NetLanding. Release notes on GitHub are taken from the ma
 
 ## [Unreleased]
 
+- Changed: status colors follow the money's progress (amber pending, blue available, purple withdrawn, green in bank), matching on the dashboard.
 - Changed: simpler Entries table: date first, net right-aligned with gross under it only when different, source under the project name, no striping, narrower layout, delete icon on row hover.
 - Fixed: the dashboard expiry warning now keeps showing entries that expired but were never withdrawn.
 - Changed: multi-currency totals are now converted with a per-entry exchange rate (asked only for non-home-currency entries); entries without a rate are left out of totals and flagged on the dashboard.

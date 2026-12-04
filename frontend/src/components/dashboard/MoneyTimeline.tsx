@@ -14,10 +14,10 @@ export default function MoneyTimeline({ data }: { data: DashboardData }) {
   const cur = data.base_currency
   const sc = data.status_counts
   const stages: Stage[] = [
-    { label: 'Pending on platform', amount: data.pending_net, count: sc.pending, empty: 'Nothing on hold', color: 'var(--color-lilac)', text: 'text-lilac' },
+    { label: 'Pending on platform', amount: data.pending_net, count: sc.pending, empty: 'Nothing on hold', color: 'var(--color-amber)', text: 'text-amber' },
     { label: 'Available to withdraw', amount: data.available_net, count: sc.available, empty: 'Nothing ready', color: 'var(--color-sky)', text: 'text-sky' },
     { label: 'Withdrawal in transit', amount: data.withdrawn_net, count: sc.withdrawn, empty: 'Nothing on the way', color: 'var(--color-lilac)', text: 'text-lilac' },
-    { label: 'Landed in bank', amount: data.in_bank_net, count: sc.in_bank, empty: 'Nothing landed yet', color: 'var(--color-gold)', text: 'text-gold' },
+    { label: 'Landed in bank', amount: data.in_bank_net, count: sc.in_bank, empty: 'Nothing landed yet', color: 'var(--color-mint)', text: 'text-mint' },
   ]
   const days = data.avg_days_earned_to_bank
 

@@ -33,10 +33,10 @@ export type Status = typeof STATUSES[number]
 
 export function statusColor(status: string): string {
   switch (status) {
-    case 'Pending': return 'bg-lilac/15 text-lilac border border-lilac/25'
+    case 'Pending': return 'bg-amber/15 text-amber border border-amber/25'
     case 'Available': return 'bg-sky/15 text-sky border border-sky/25'
-    case 'Withdrawn': return 'bg-white/10 text-ink-2 border border-white/15'
-    case 'In Bank': return 'bg-gold/15 text-gold border border-gold/25'
+    case 'Withdrawn': return 'bg-lilac/15 text-lilac border border-lilac/25'
+    case 'In Bank': return 'bg-mint/15 text-mint border border-mint/25'
     default: return 'bg-white/10 text-muted border border-white/10'
   }
 }

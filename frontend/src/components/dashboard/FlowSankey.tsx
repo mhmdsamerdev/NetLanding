@@ -36,7 +36,7 @@ export default function FlowSankey({
   const feeH = SCALE_H - netH
 
   const targets = [
-    { key: 'bank', label: 'In bank', value: inBank, color: 'var(--color-gold)', fill: 0.55 },
+    { key: 'bank', label: 'In bank', value: inBank, color: 'var(--color-mint)', fill: 0.55 },
     { key: 'ready', label: 'Ready to withdraw', value: ready, color: 'var(--color-sky)', fill: 0.38 },
     { key: 'way', label: 'On the way', value: onTheWay, color: 'var(--color-lilac)', fill: 0.3 },
   ].filter(t => t.value > 0.004)
