@@ -132,10 +132,10 @@ export default function Dashboard() {
           <div className="mt-6 max-w-3xl rounded-2xl border border-gold/25 bg-gold/[0.07] px-5 py-4 flex gap-3 text-sm">
             <AlertTriangle size={16} className="text-gold mt-0.5 shrink-0" />
             <div className="flex-1 text-ink-2">
-              <p className="text-ink font-medium">Expiring within 30 days</p>
+              <p className="text-ink font-medium">Expired or expiring within 30 days</p>
               <ul className="mt-1 space-y-0.5">
                 {data.expiry_warnings.map((w, i) => (
-                  <li key={i}>{w.label}: {formatCurrency(w.net, w.currency)} expires {formatDate(w.date)}</li>
+                  <li key={i}>{w.label}: {formatCurrency(w.net, w.currency)} {w.date < new Date().toLocaleDateString('en-CA') ? 'expired' : 'expires'} {formatDate(w.date)}</li>
                 ))}
               </ul>
             </div>

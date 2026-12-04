@@ -4,6 +4,7 @@ All notable changes to NetLanding. Release notes on GitHub are taken from the ma
 
 ## [Unreleased]
 
+- Fixed: the dashboard expiry warning now keeps showing entries that expired but were never withdrawn.
 - Changed: multi-currency totals are now converted with a per-entry exchange rate (asked only for non-home-currency entries); entries without a rate are left out of totals and flagged on the dashboard.
 - Changed: home currency can't change once entries have exchange rates; currency is a typed 3-letter code (any currency works) instead of a fixed list, and new entries default to your home currency.
 - Fixed: backup file names with a trailing newline or non-ASCII digits are no longer accepted.

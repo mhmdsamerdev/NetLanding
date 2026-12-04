@@ -123,14 +123,13 @@ def get_dashboard(
                     oldest_available_date = check_date
                     available_overdue_days = days_waiting
 
-        if e.date_expiry and e.status in ("Pending", "Available") and e.date_expiry >= date.today():
-            if (e.date_expiry - date.today()).days <= 30:
-                expiring_entries.append({
-                    "date": e.date_expiry,
-                    "net": net,
-                    "currency": base_currency,
-                    "label": e.project_client_name,
-                })
+        if e.date_expiry and e.status in ("Pending", "Available") and (e.date_expiry - date.today()).days <= 30:
+            expiring_entries.append({
+                "date": e.date_expiry,
+                "net": net,
+                "currency": base_currency,
+                "label": e.project_client_name,
+            })
 
     per_source = [
         schemas.PerSourceBreakdown(

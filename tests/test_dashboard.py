@@ -139,8 +139,8 @@ def test_expiry_warnings_window_and_status(client):
     expiring("expired", -1)
     expiring("already withdrawn", 5, "Withdrawn")
     warnings = _dash(client, None)["expiry_warnings"]
-    assert [(w["label"], w["net"], w["currency"]) for w in warnings] == [("today", 99, "USD"), ("in 30 days", 90, "USD")]
-    assert [w["date"] for w in warnings] == [str(today), str(today + timedelta(days=30))]
+    assert [(w["label"], w["net"], w["currency"]) for w in warnings] == [("expired", 90, "USD"), ("today", 99, "USD"), ("in 30 days", 90, "USD")]
+    assert [w["date"] for w in warnings] == [str(today - timedelta(days=1)), str(today), str(today + timedelta(days=30))]
 
 
 def test_december_rolls_into_next_year(client):
