@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Search, Plus, Pencil, Trash2, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
+import { Search, Plus, Trash2, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
 import { entriesApi, sourcesApi } from '@/lib/api'
 import type { Entry, Source } from '@/lib/api'
 import { formatCurrency, formatDate, statusColor, STATUSES } from '@/lib/utils'
@@ -16,16 +16,14 @@ import { useToast } from '@/components/ui/toast'
 
 const PAGE_SIZE = 20
 
-type SortKey = 'project_client_name' | 'source' | 'gross_amount' | 'net_income' | 'status' | 'date_received'
+type SortKey = 'project_client_name' | 'net_income' | 'status' | 'date_received'
 type SortDir = 'asc' | 'desc'
 
-const SORT_COLS: { label: string; key: SortKey; defaultDir: SortDir }[] = [
+const SORT_COLS: { label: string; key: SortKey; defaultDir: SortDir; right?: boolean }[] = [
+  { label: 'Date',             key: 'date_received',       defaultDir: 'desc' },
   { label: 'Project / Client', key: 'project_client_name', defaultDir: 'asc' },
-  { label: 'Source',           key: 'source',              defaultDir: 'asc' },
-  { label: 'Gross',            key: 'gross_amount',        defaultDir: 'desc' },
-  { label: 'Net',              key: 'net_income',          defaultDir: 'desc' },
   { label: 'Status',           key: 'status',              defaultDir: 'asc' },
-  { label: 'Date Received',    key: 'date_received',       defaultDir: 'desc' },
+  { label: 'Net',              key: 'net_income',          defaultDir: 'desc', right: true },
 ]
 
 export default function Entries() {
@@ -96,8 +94,6 @@ export default function Entries() {
       let bv: string | number
       switch (sortKey) {
         case 'project_client_name': av = a.project_client_name.toLowerCase(); bv = b.project_client_name.toLowerCase(); break
-        case 'source':              av = (a.source?.name ?? '').toLowerCase(); bv = (b.source?.name ?? '').toLowerCase(); break
-        case 'gross_amount':        av = a.gross_amount;  bv = b.gross_amount;  break
         case 'net_income':          av = a.net_income;    bv = b.net_income;    break
         case 'status':              av = a.status.toLowerCase(); bv = b.status.toLowerCase(); break
         case 'date_received':       av = a.date_received ?? ''; bv = b.date_received ?? ''; break
@@ -113,7 +109,7 @@ export default function Entries() {
   const totalPages = Math.ceil(entries.length / PAGE_SIZE)
 
   return (
-    <div className="p-6">
+    <div className="p-6 max-w-5xl">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <div>
@@ -161,7 +157,7 @@ export default function Entries() {
               {SORT_COLS.map(col => (
                 <th
                   key={col.key}
-                  className="text-left text-[10px] uppercase tracking-widest px-4 py-3 font-normal cursor-pointer select-none"
+                  className={`${col.right ? 'text-right' : 'text-left'} text-[10px] uppercase tracking-widest px-4 py-3 font-normal cursor-pointer select-none`}
                   onClick={() => handleSort(col)}
                 >
                   <span className={`inline-flex items-center gap-1 transition-colors ${
@@ -176,36 +172,34 @@ export default function Entries() {
                   </span>
                 </th>
               ))}
-              <th className="px-4 py-3" />
+              <th className="w-px" />
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-muted text-xs">Loading…</td>
+                <td colSpan={5} className="text-center py-12 text-muted text-xs">Loading…</td>
               </tr>
             ) : paginated.length === 0 ? (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-muted text-xs">
+                <td colSpan={5} className="text-center py-12 text-muted text-xs">
                   {entries.length === 0 ? 'No entries yet. Create your first one!' : 'No results match your filters.'}
                 </td>
               </tr>
-            ) : paginated.map((e, i) => (
+            ) : paginated.map(e => (
               <tr
                 key={e.id}
-                className={`border-b border-white/[0.04] hover:bg-white/[0.02] cursor-pointer transition-colors ${i % 2 === 0 ? '' : 'bg-white/[0.01]'}`}
+                className="group border-b border-white/[0.04] hover:bg-white/[0.02] cursor-pointer transition-colors"
                 onClick={() => { setEditEntry(e); setModalOpen(true) }}
               >
+                <td className="px-4 py-3 text-ink-2 tabular-nums whitespace-nowrap">{formatDate(e.date_received)}</td>
                 <td className="px-4 py-3 text-ink max-w-[200px]">
                   <p className="truncate font-medium">{e.project_client_name}</p>
-                  {e.invoice_ref && <p className="text-[10px] text-muted truncate">{e.invoice_ref}</p>}
-                </td>
-                <td className="px-4 py-3 text-muted text-xs">{e.source?.name ?? '—'}</td>
-                <td className="px-4 py-3">
-                  <span className="tabular-nums text-ink">{formatCurrency(e.gross_amount, e.gross_currency)}</span>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="tabular-nums text-gold">{formatCurrency(e.net_income, e.gross_currency)}</span>
+                  {(e.source?.name || e.invoice_ref) && (
+                    <p className="text-[10px] text-muted truncate">
+                      {[e.source?.name, e.invoice_ref].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   {e.status === 'In Bank' ? (
@@ -226,21 +220,20 @@ export default function Entries() {
                     </button>
                   )}
                 </td>
-                <td className="px-4 py-3 text-xs text-muted tabular-nums">{formatDate(e.date_received)}</td>
-                <td className="px-4 py-3">
-                  <div className="flex gap-1 justify-end" onClick={ev => ev.stopPropagation()}>
+                <td className="px-4 py-3 text-right">
+                  <p className="tabular-nums text-gold">{formatCurrency(e.net_income, e.gross_currency)}</p>
+                  {e.gross_amount !== e.net_income && (
+                    <p className="text-[10px] text-muted tabular-nums">
+                      of {formatCurrency(e.gross_amount, e.gross_currency)}
+                    </p>
+                  )}
+                </td>
+                <td className="w-px pl-0 pr-3 py-3">
+                  <div className="flex justify-end" onClick={ev => ev.stopPropagation()}>
                     <Button
                       size="icon"
                       variant="ghost"
-                      onClick={() => { setEditEntry(e); setModalOpen(true) }}
-                      title="Edit"
-                    >
-                      <Pencil size={13} />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="hover:text-salmon"
+                      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-salmon"
                       onClick={() => setDeleteTarget(e)}
                       title="Delete"
                     >
