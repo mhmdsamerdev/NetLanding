@@ -266,12 +266,26 @@ def test_rate_is_ignored_for_base_currency_entries(client):
     assert _dash(client, None)["total_gross_all_time"] == 100
 
 
-def test_changing_base_currency_clears_rates(client):
+def test_changing_base_currency_is_blocked_while_rates_are_saved(client):
     _post(client, project_client_name="eur", gross_amount=100, gross_currency="EUR", fx_rate=1.5)
+    r = client.put("/api/settings", json={"base_currency": "GBP"})
+    assert r.status_code == 409
+    assert client.get("/api/settings").json()["base_currency"] == "USD"
+    assert client.get("/api/entries").json()[0]["fx_rate"] == 1.5
+
+
+def test_changing_base_currency_without_saved_rates_recounts_entries(client):
+    _post(client, project_client_name="eur", gross_amount=100, gross_currency="EUR")
+    _post(client, project_client_name="usd", gross_amount=50)
+    assert client.put("/api/settings", json={"base_currency": "EUR"}).status_code == 200
+    d = _dash(client, None)
+    assert (d["total_gross_all_time"], d["missing_rate_count"]) == (100, 1)  # EUR counts at 1, USD now needs a rate
+
+
+def test_rate_on_base_currency_entry_does_not_survive_a_base_change(client):
+    _post(client, project_client_name="usd", gross_amount=50, fx_rate=5)  # ignored while USD is the base
     client.put("/api/settings", json={"base_currency": "EUR"})
     assert client.get("/api/entries").json()[0]["fx_rate"] is None
-    d = _dash(client, None)
-    assert (d["total_gross_all_time"], d["missing_rate_count"]) == (100, 0)  # EUR is now the base
 
 
 def test_saving_same_base_currency_keeps_rates(client):

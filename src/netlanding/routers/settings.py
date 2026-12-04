@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from ..database import get_db
 from .. import models, schemas
@@ -25,7 +25,13 @@ def get_settings(db: Session = Depends(get_db)):
 def update_settings(payload: schemas.SettingsUpdate, db: Session = Depends(get_db)):
     settings = get_or_create_settings(db)
     if payload.base_currency != settings.base_currency:
-        # Stored rates are relative to the old base.
+        # Saved rates are relative to the current base; changing it would corrupt that history.
+        used = db.query(models.Entry).filter(
+            models.Entry.gross_currency != settings.base_currency, models.Entry.fx_rate.isnot(None)
+        ).count()
+        if used:
+            raise HTTPException(status_code=409, detail="Home currency can't change while entries have exchange rates saved.")
+        # Rates on base-currency entries are ignored; clear them so they can't turn live under the new base.
         db.query(models.Entry).update({models.Entry.fx_rate: None})
     settings.base_currency = payload.base_currency
     db.commit()

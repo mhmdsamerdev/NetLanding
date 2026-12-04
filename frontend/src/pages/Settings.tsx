@@ -108,8 +108,8 @@ export default function Settings() {
     try {
       await settingsApi.update(currency)
       toast('Base currency updated')
-    } catch {
-      toast('Failed to save', 'error')
+    } catch (e) {
+      toast((e as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? 'Failed to save', 'error')
     } finally {
       setSavingCurrency(false)
     }
@@ -200,7 +200,7 @@ export default function Settings() {
 
       {/* Base currency */}
       <section>
-        <SectionHeader title="Home Currency" sub="Dashboard totals are in this currency. Changing it clears saved exchange rates." />
+        <SectionHeader title="Home Currency" sub="Dashboard totals are in this currency. It can't be changed once entries have exchange rates saved." />
         <div className="flex gap-2 items-center">
           <Input aria-label="Home currency code" value={currency} maxLength={3} onChange={e => setCurrency(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} className="w-24 text-center uppercase" />
           <Button variant="accent" size="md" onClick={handleSaveCurrency} disabled={savingCurrency}>

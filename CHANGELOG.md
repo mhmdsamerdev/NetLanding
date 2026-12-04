@@ -5,7 +5,7 @@ All notable changes to NetLanding. Release notes on GitHub are taken from the ma
 ## [Unreleased]
 
 - Changed: multi-currency totals are now converted with a per-entry exchange rate (asked only for non-home-currency entries); entries without a rate are left out of totals and flagged on the dashboard.
-- Changed: currency is a typed 3-letter code (any currency works) instead of a fixed list, and new entries default to your home currency.
+- Changed: home currency can't change once entries have exchange rates; currency is a typed 3-letter code (any currency works) instead of a fixed list, and new entries default to your home currency.
 - Fixed: backup file names with a trailing newline or non-ASCII digits are no longer accepted.
 - Fixed: clearing a required entry field (name, amount, currency, status) now gives a validation error instead of a server error.
 - Fixed: the dashboard's default month follows your local date, not UTC, and no longer uses a call removed in future Python versions.
