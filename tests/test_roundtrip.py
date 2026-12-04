@@ -32,6 +32,7 @@ def populated(client):
             "project_client_name": f"Client {i} {rng.choice(NASTY_NAMES)}",
             "gross_amount": round(rng.uniform(1, 5000), 2),
             "gross_currency": rng.choice(["USD", "EUR", "GBP"]),
+            "fx_rate": round(rng.uniform(0.5, 2), 4),
             "platform_fee": round(rng.uniform(0, 100), 2),
             "withdrawal_fee": round(rng.uniform(0, 30), 2),
             "source_id": rng.choice(sources + [None]),
@@ -110,6 +111,7 @@ def test_merge_into_empty_database_restores_the_same_content(populated):
     dash_before = client.get("/api/dashboard", params={"month": "2026-06"}).json()
 
     _wipe()
+    client.put("/api/settings", json={"base_currency": "EUR"})  # same base as the export, so rates carry over
     _import(client, raw, "merge")
 
     assert _content(client) == content_before
@@ -146,3 +148,13 @@ def test_json_export_is_valid_and_labelled(populated):
     assert (export["format"], export["version"]) == ("netlanding-export", 1)
     assert [s["name"] for s in export["sources"]] == ["Upwork", "Fiverr", "Direct"]
     assert export["settings"][0]["base_currency"] == "EUR"
+
+
+def test_merge_into_a_different_base_currency_drops_rates(client):
+    raw = json.dumps({
+        "format": "netlanding-export", "version": 1, "settings": [{"id": 1, "base_currency": "EUR"}],
+        "sources": [], "bank_accounts": [],
+        "entries": [{"id": 1, "project_client_name": "p", "gross_amount": 100, "gross_currency": "USD", "fx_rate": 0.9}],
+    }).encode()
+    _import(client, raw, "merge")  # current base is USD
+    assert client.get("/api/entries").json()[0]["fx_rate"] is None

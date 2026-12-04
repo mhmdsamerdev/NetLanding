@@ -33,7 +33,7 @@ def export_json(db: Session) -> dict:
 
 
 CSV_COLUMNS = [
-    "id", "project_client_name", "gross_amount", "gross_currency", "platform_fee",
+    "id", "project_client_name", "gross_amount", "gross_currency", "fx_rate", "platform_fee",
     "withdrawal_fee", "net_income", "source", "bank_account", "status",
     "date_received", "date_available", "date_expiry", "current_location",
     "date_withdrawn", "date_cleared", "invoice_ref", "notes", "created_at", "updated_at",

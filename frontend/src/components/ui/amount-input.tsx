@@ -6,11 +6,12 @@ interface AmountInputProps {
   onChange: (n: number) => void
   placeholder?: string
   suffix?: string
+  decimals?: number
   className?: string
 }
 
 /** Decimal-only text input (no native spinners / wheel changes / negatives). */
-export function AmountInput({ value, onChange, placeholder, suffix, className }: AmountInputProps) {
+export function AmountInput({ value, onChange, placeholder, suffix, decimals = 2, className }: AmountInputProps) {
   const [text, setText] = useState('')
   const [editing, setEditing] = useState(false)
   const shown = editing ? text : value ? String(value) : ''
@@ -18,7 +19,7 @@ export function AmountInput({ value, onChange, placeholder, suffix, className }:
   const handle = (e: React.ChangeEvent<HTMLInputElement>) => {
     let t = e.target.value.replace(/,/g, '.').replace(/[^\d.]/g, '')
     const dot = t.indexOf('.')
-    if (dot >= 0) t = t.slice(0, dot + 1) + t.slice(dot + 1).replace(/\./g, '').slice(0, 2)
+    if (dot >= 0) t = t.slice(0, dot + 1) + t.slice(dot + 1).replace(/\./g, '').slice(0, decimals)
     setText(t)
     onChange(parseFloat(t) || 0)
   }

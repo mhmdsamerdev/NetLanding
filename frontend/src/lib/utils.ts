@@ -28,8 +28,6 @@ export function formatDate(d: string | null | undefined): string {
   return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-export const CURRENCIES = ['USD', 'MYR', 'EUR', 'GBP', 'AUD', 'SGD', 'CAD']
-
 export const STATUSES = ['Pending', 'Available', 'Withdrawn', 'In Bank'] as const
 export type Status = typeof STATUSES[number]
 

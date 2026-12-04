@@ -24,6 +24,9 @@ def get_settings(db: Session = Depends(get_db)):
 @router.put("", response_model=schemas.SettingsOut)
 def update_settings(payload: schemas.SettingsUpdate, db: Session = Depends(get_db)):
     settings = get_or_create_settings(db)
+    if payload.base_currency != settings.base_currency:
+        # Stored rates are relative to the old base.
+        db.query(models.Entry).update({models.Entry.fx_rate: None})
     settings.base_currency = payload.base_currency
     db.commit()
     db.refresh(settings)

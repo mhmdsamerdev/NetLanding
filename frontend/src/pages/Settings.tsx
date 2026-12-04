@@ -2,10 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react'
 import { sourcesApi, banksApi, settingsApi, dataApi } from '@/lib/api'
 import type { Source, BankAccount, BackupInfo } from '@/lib/api'
-import { CURRENCIES } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { useToast } from '@/components/ui/toast'
 import { ImportDialog } from '@/components/ImportDialog'
@@ -105,6 +103,7 @@ export default function Settings() {
   }, [])
 
   const handleSaveCurrency = async () => {
+    if (!/^[A-Z]{3}$/.test(currency)) { toast('Currency must be a 3-letter code, like USD', 'error'); return }
     setSavingCurrency(true)
     try {
       await settingsApi.update(currency)
@@ -201,9 +200,9 @@ export default function Settings() {
 
       {/* Base currency */}
       <section>
-        <SectionHeader title="Base Display Currency" sub="All dashboard totals are shown in this currency." />
+        <SectionHeader title="Home Currency" sub="Dashboard totals are in this currency. Changing it clears saved exchange rates." />
         <div className="flex gap-2 items-center">
-          <Select value={currency} onChange={setCurrency} className="w-36" options={CURRENCIES.map(c => ({ value: c, label: c }))} />
+          <Input aria-label="Home currency code" value={currency} maxLength={3} onChange={e => setCurrency(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} className="w-24 text-center uppercase" />
           <Button variant="accent" size="md" onClick={handleSaveCurrency} disabled={savingCurrency}>
             {savingCurrency ? 'Saving…' : 'Save'}
           </Button>

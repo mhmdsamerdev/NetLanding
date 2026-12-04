@@ -150,3 +150,9 @@ def test_delete(client):
     assert client.delete(f"/api/entries/{e['id']}").status_code == 204
     assert client.get(f"/api/entries/{e['id']}").status_code == 404
     assert client.delete(f"/api/entries/{e['id']}").status_code == 404
+
+
+@pytest.mark.parametrize("code", ["banana", "usd", "US", "U1D", ""])
+def test_malformed_currency_code_is_rejected(client, code):
+    assert client.post("/api/entries", json={"project_client_name": "x", "gross_amount": 1, "gross_currency": code}).status_code == 422
+    assert client.put("/api/settings", json={"base_currency": code}).status_code == 422

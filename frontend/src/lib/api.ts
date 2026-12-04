@@ -23,6 +23,7 @@ export interface Entry {
   project_client_name: string
   gross_amount: number
   gross_currency: string
+  fx_rate: number | null
   platform_fee: number
   withdrawal_fee: number
   net_income: number
@@ -47,6 +48,7 @@ export interface EntryPayload {
   project_client_name: string
   gross_amount: number
   gross_currency: string
+  fx_rate: number | null
   platform_fee: number
   withdrawal_fee: number
   source_id: number | null
@@ -80,7 +82,7 @@ export interface DashboardData {
   in_bank_net: number
   avg_days_to_clear: number
   avg_days_per_source: { source_name: string; avg_days: number }[]
-  currency_warning: boolean
+  missing_rate_count: number
   base_currency: string
   available_overdue_amount: number
   available_overdue_days: number

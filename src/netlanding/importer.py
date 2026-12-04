@@ -234,6 +234,7 @@ def _make_entry(e: dict, source_id, bank_id, keep_id: bool) -> models.Entry:
             project_client_name=name,
             gross_amount=amount,
             gross_currency=e.get("gross_currency") or "USD",
+            fx_rate=float(e["fx_rate"]) if e.get("fx_rate") else None,
             platform_fee=float(e.get("platform_fee") or 0),
             withdrawal_fee=float(e.get("withdrawal_fee") or 0),
             source_id=source_id,
@@ -319,6 +320,11 @@ def _merge(data: dict, db: Session) -> dict:
 
     src_map = ensure(models.Source, data["sources"], _source_extras)
     bank_map = ensure(models.BankAccount, data["bank_accounts"])
+    current = db.query(models.Settings).first()
+    exported_base = (data["settings"][0].get("base_currency") if data["settings"] else None) or "USD"
+    if (current.base_currency if current else "USD") != exported_base:
+        # Rates are relative to the exported base, so they are meaningless here.
+        new = [{**e, "fx_rate": None} for e in new]
     for e in new:
         db.add(_make_entry(e, src_map.get(e.get("source_id")), bank_map.get(e.get("bank_account_id")), keep_id=False))
     db.flush()

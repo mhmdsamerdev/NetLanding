@@ -34,6 +34,7 @@ def get_dashboard(
     cleared_month = 0.0
     platform_fees_month = 0.0
     withdrawal_fees_month = 0.0
+    missing_rate_count = 0
 
     status_counts = {"Pending": 0, "Available": 0, "Withdrawn": 0, "In Bank": 0}
     status_net = {"Pending": 0.0, "Available": 0.0, "Withdrawn": 0.0, "In Bank": 0.0}
@@ -54,8 +55,14 @@ def get_dashboard(
     available_entries: list[schemas.AvailableEntry] = []
 
     for e in all_entries:
-        gross = e.gross_amount or 0
-        fees = (e.platform_fee or 0) + (e.withdrawal_fee or 0)
+        rate = 1.0 if e.gross_currency == base_currency else e.fx_rate
+        if not rate:
+            missing_rate_count += 1
+            continue
+        gross = (e.gross_amount or 0) * rate
+        platform_fee = (e.platform_fee or 0) * rate
+        withdrawal_fee = (e.withdrawal_fee or 0) * rate
+        fees = platform_fee + withdrawal_fee
         net = gross - fees
 
         total_gross += gross
@@ -72,8 +79,8 @@ def get_dashboard(
             gross_month += gross
             net_month += net
             fees_month += fees
-            platform_fees_month += e.platform_fee or 0
-            withdrawal_fees_month += e.withdrawal_fee or 0
+            platform_fees_month += platform_fee
+            withdrawal_fees_month += withdrawal_fee
 
         if e.status == "In Bank" and e.date_cleared and month_start <= e.date_cleared < month_end:
             cleared_month += net
@@ -121,7 +128,7 @@ def get_dashboard(
                 expiring_entries.append({
                     "date": e.date_expiry,
                     "net": net,
-                    "currency": e.gross_currency or "USD",
+                    "currency": base_currency,
                     "label": e.project_client_name,
                 })
 
@@ -181,7 +188,7 @@ def get_dashboard(
         in_bank_net=round(status_net.get("In Bank", 0.0), 2),
         avg_days_to_clear=round(avg_days, 1),
         avg_days_per_source=avg_per_source,
-        currency_warning=False,
+        missing_rate_count=missing_rate_count,
         base_currency=base_currency,
         available_overdue_amount=round(available_overdue_amount, 2),
         available_overdue_days=available_overdue_days,

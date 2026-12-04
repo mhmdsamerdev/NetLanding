@@ -14,6 +14,7 @@ def entry_to_out(entry: models.Entry) -> schemas.EntryOut:
         "project_client_name": entry.project_client_name,
         "gross_amount": entry.gross_amount,
         "gross_currency": entry.gross_currency,
+        "fx_rate": entry.fx_rate,
         "platform_fee": entry.platform_fee or 0.0,
         "withdrawal_fee": entry.withdrawal_fee or 0.0,
         "net_income": entry.net_income,

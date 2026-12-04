@@ -33,6 +33,8 @@ class Entry(Base):
     project_client_name = Column(String, nullable=False)
     gross_amount = Column(Float, nullable=False)
     gross_currency = Column(String, nullable=False, default="USD")
+    # Base-currency units per 1 unit of gross_currency; ignored when gross_currency is the base.
+    fx_rate = Column(Float, nullable=True)
     platform_fee = Column(Float, default=0.0)
     withdrawal_fee = Column(Float, default=0.0)
     source_id = Column(Integer, ForeignKey("sources.id"), nullable=True)

@@ -134,12 +134,12 @@ def test_expiry_warnings_window_and_status(client):
               date_expiry=str(today + timedelta(days=days)), **kw)
 
     expiring("in 30 days", 30)
-    expiring("today", 0, "Available", gross_currency="EUR")
+    expiring("today", 0, "Available", gross_currency="EUR", fx_rate=1.1)
     expiring("in 31 days", 31)
     expiring("expired", -1)
     expiring("already withdrawn", 5, "Withdrawn")
     warnings = _dash(client, None)["expiry_warnings"]
-    assert [(w["label"], w["net"], w["currency"]) for w in warnings] == [("today", 90, "EUR"), ("in 30 days", 90, "USD")]
+    assert [(w["label"], w["net"], w["currency"]) for w in warnings] == [("today", 99, "USD"), ("in 30 days", 90, "USD")]
     assert [w["date"] for w in warnings] == [str(today), str(today + timedelta(days=30))]
 
 
@@ -240,3 +240,47 @@ def test_money_is_rounded_to_cents_and_percentages_to_one_decimal(client):
     by_name = {s["source_name"]: s for s in _dash(client)["per_source_breakdown"]}
     assert by_name["S"]["fee_pct"] == 32.0  # 1 / 3.126 = 31.99 %, shown to one decimal
     assert by_name["S"]["total_fees"] == 1.0
+
+
+# ── Currency: totals are in the base currency, converted by each entry's rate ──
+def test_foreign_entry_is_converted_by_its_rate(client):
+    _post(client, project_client_name="usd", gross_amount=100, platform_fee=10)
+    _post(client, project_client_name="eur", gross_amount=200, platform_fee=20, withdrawal_fee=10,
+          gross_currency="EUR", fx_rate=1.5)
+    d = _dash(client, None)
+    # eur: gross 300, fees 45 -> net 255; usd: gross 100, fee 10 -> net 90
+    assert (d["total_gross_all_time"], d["total_fees_all_time"], d["total_net_all_time"]) == (400, 55, 345)
+    assert d["missing_rate_count"] == 0
+
+
+def test_foreign_entry_without_rate_is_excluded_and_counted(client):
+    _post(client, project_client_name="usd", gross_amount=100)
+    _post(client, project_client_name="eur", gross_amount=999, gross_currency="EUR")
+    d = _dash(client, None)
+    assert d["total_gross_all_time"] == 100
+    assert d["missing_rate_count"] == 1
+
+
+def test_rate_is_ignored_for_base_currency_entries(client):
+    _post(client, project_client_name="usd", gross_amount=100, fx_rate=5)
+    assert _dash(client, None)["total_gross_all_time"] == 100
+
+
+def test_changing_base_currency_clears_rates(client):
+    _post(client, project_client_name="eur", gross_amount=100, gross_currency="EUR", fx_rate=1.5)
+    client.put("/api/settings", json={"base_currency": "EUR"})
+    assert client.get("/api/entries").json()[0]["fx_rate"] is None
+    d = _dash(client, None)
+    assert (d["total_gross_all_time"], d["missing_rate_count"]) == (100, 0)  # EUR is now the base
+
+
+def test_saving_same_base_currency_keeps_rates(client):
+    _post(client, project_client_name="eur", gross_amount=100, gross_currency="EUR", fx_rate=1.5)
+    client.put("/api/settings", json={"base_currency": "USD"})
+    assert client.get("/api/entries").json()[0]["fx_rate"] == 1.5
+
+
+@pytest.mark.parametrize("rate", [0, -1])
+def test_non_positive_rate_is_rejected(client, rate):
+    r = client.post("/api/entries", json={"project_client_name": "x", "gross_amount": 1, "fx_rate": rate})
+    assert r.status_code == 422

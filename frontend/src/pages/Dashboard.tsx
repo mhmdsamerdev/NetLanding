@@ -118,6 +118,16 @@ export default function Dashboard() {
       <div className={stale ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
         <Hero data={data} isCurrent={isCurrent} />
 
+        {data.missing_rate_count > 0 && (
+          <div className="mt-6 max-w-3xl rounded-2xl border border-gold/25 bg-gold/[0.07] px-5 py-4 flex gap-3 text-sm">
+            <AlertTriangle size={16} className="text-gold mt-0.5 shrink-0" />
+            <p className="flex-1 text-ink-2">
+              {data.missing_rate_count} {data.missing_rate_count === 1 ? 'entry is' : 'entries are'} left out of these totals: add an exchange rate to {data.missing_rate_count === 1 ? 'it' : 'each'}.
+            </p>
+            <Link to="/entries" className="text-gold hover:underline whitespace-nowrap self-start">Review entries</Link>
+          </div>
+        )}
+
         {data.expiry_warnings.length > 0 && (
           <div className="mt-6 max-w-3xl rounded-2xl border border-gold/25 bg-gold/[0.07] px-5 py-4 flex gap-3 text-sm">
             <AlertTriangle size={16} className="text-gold mt-0.5 shrink-0" />

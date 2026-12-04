@@ -45,7 +45,8 @@ class BankAccountOut(BankAccountBase):
 class EntryBase(BaseModel):
     project_client_name: str
     gross_amount: float
-    gross_currency: str = "USD"
+    gross_currency: str = Field("USD", pattern=r"^[A-Z]{3}$")
+    fx_rate: Optional[float] = Field(None, gt=0, allow_inf_nan=False)
     platform_fee: float = 0.0
     withdrawal_fee: float = 0.0
     source_id: Optional[int] = None
@@ -68,7 +69,7 @@ class EntryCreate(EntryBase):
 class EntryUpdate(EntryBase):
     project_client_name: Optional[str] = None
     gross_amount: Optional[float] = None
-    gross_currency: Optional[str] = None
+    gross_currency: Optional[str] = Field(None, pattern=r"^[A-Z]{3}$")
     platform_fee: Optional[float] = None
     withdrawal_fee: Optional[float] = None
     status: Optional[str] = None
@@ -94,7 +95,7 @@ class EntryOut(EntryBase):
 
 
 class SettingsBase(BaseModel):
-    base_currency: str = "USD"
+    base_currency: str = Field("USD", pattern=r"^[A-Z]{3}$")
 
 
 class SettingsOut(SettingsBase):
@@ -104,7 +105,7 @@ class SettingsOut(SettingsBase):
 
 
 class SettingsUpdate(BaseModel):
-    base_currency: str
+    base_currency: str = Field(pattern=r"^[A-Z]{3}$")
 
 
 class ExpiryWarning(BaseModel):
@@ -156,7 +157,7 @@ class DashboardOut(BaseModel):
     in_bank_net: float
     avg_days_to_clear: float
     avg_days_per_source: list[dict]
-    currency_warning: bool
+    missing_rate_count: int = 0
     base_currency: str
     available_overdue_amount: float
     available_overdue_days: int

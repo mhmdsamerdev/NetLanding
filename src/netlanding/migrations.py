@@ -10,6 +10,7 @@ log = logging.getLogger("netlanding")
 # table -> [(column, SQL type)]; all nullable, so existing rows simply get NULL.
 _ADDED_COLUMNS = {
     "sources": [("default_fee_percent", "FLOAT"), ("clearing_days", "INTEGER")],
+    "entries": [("fx_rate", "FLOAT")],
 }
 
 

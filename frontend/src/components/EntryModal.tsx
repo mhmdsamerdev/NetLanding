@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { X, Plus, CalendarDays, ChevronDown } from 'lucide-react'
-import { entriesApi, sourcesApi, banksApi } from '@/lib/api'
+import { entriesApi, sourcesApi, banksApi, settingsApi } from '@/lib/api'
 import type { Entry, EntryPayload, Source, BankAccount } from '@/lib/api'
-import { CURRENCIES, STATUSES, cn, formatCurrency } from '@/lib/utils'
+import { STATUSES, cn, formatCurrency } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
 import { DateInput } from '@/components/ui/date-input'
 import { AmountInput } from '@/components/ui/amount-input'
 import { Textarea } from '@/components/ui/textarea'
@@ -29,6 +28,7 @@ const emptyPayload = (): EntryPayload => ({
   project_client_name: '',
   gross_amount: 0,
   gross_currency: 'USD',
+  fx_rate: null,
   platform_fee: 0,
   withdrawal_fee: 0,
   source_id: null,
@@ -97,7 +97,9 @@ export default function EntryModal({ open, entry, initialSources, onClose, onSav
   const amountRef = useRef<HTMLDivElement>(null)
   const dateBtnRef = useRef<HTMLButtonElement>(null)
   const moreBtnRef = useRef<HTMLButtonElement>(null)
-  const currencyTouched = useRef(false)
+  const [baseCurrency, setBaseCurrency] = useState('USD')
+  // Most recent rate per currency (entries arrive newest first); prefills the rate field.
+  const lastRates = useRef<Record<string, number>>({})
   // Parent refreshes its source list after each save; must not reset the form mid-session.
   const initialSourcesRef = useRef(initialSources)
   useEffect(() => { initialSourcesRef.current = initialSources })
@@ -110,7 +112,6 @@ export default function EntryModal({ open, entry, initialSources, onClose, onSav
 
   useEffect(() => {
     if (!open) return
-    currencyTouched.current = false
     setDateOpen(false)
     setMoreOpen(false)
     setAddingSource(false)
@@ -122,14 +123,14 @@ export default function EntryModal({ open, entry, initialSources, onClose, onSav
       sourcesApi.list().then(r => setSources(r.data))
     }
     banksApi.list().then(r => setBanks(r.data))
-    entriesApi.list().then(r => {
+    Promise.all([settingsApi.get(), entriesApi.list()]).then(([s, r]) => {
+      setBaseCurrency(s.data.base_currency)
+      lastRates.current = {}
+      for (const e of r.data) if (e.fx_rate && !(e.gross_currency in lastRates.current)) lastRates.current[e.gross_currency] = e.fx_rate
       const seen: number[] = []
       for (const e of r.data) if (e.source_id != null && !seen.includes(e.source_id)) seen.push(e.source_id)
       setRecentSourceIds(seen)
-      // Newest entry first (API sorts by created_at desc): its currency is the default.
-      if (!entry && r.data[0] && !currencyTouched.current) {
-        setForm(prev => ({ ...prev, gross_currency: r.data[0].gross_currency }))
-      }
+      if (!entry) setForm(prev => ({ ...prev, gross_currency: s.data.base_currency, fx_rate: null }))
     }).catch(() => {})
 
     if (entry) {
@@ -143,6 +144,7 @@ export default function EntryModal({ open, entry, initialSources, onClose, onSav
         project_client_name: entry.project_client_name,
         gross_amount: entry.gross_amount,
         gross_currency: entry.gross_currency,
+        fx_rate: entry.fx_rate,
         platform_fee: entry.platform_fee,
         withdrawal_fee: entry.withdrawal_fee,
         source_id: entry.source_id,
@@ -227,6 +229,7 @@ export default function EntryModal({ open, entry, initialSources, onClose, onSav
 
   const handleSave = async (another: boolean) => {
     if (saving) return
+    if (!/^[A-Z]{3}$/.test(form.gross_currency)) { toast('Currency must be a 3-letter code, like EUR', 'error'); return }
     if (!form.gross_amount || form.gross_amount <= 0) { toast('Amount must be > 0', 'error'); focusAmount(); return }
     const received = form.date_received || todayISO()
     const payload: EntryPayload = {
@@ -234,6 +237,7 @@ export default function EntryModal({ open, entry, initialSources, onClose, onSav
       project_client_name: form.project_client_name.trim() || `${source?.name ?? 'Income'} — ${received}`,
       platform_fee: fee,
       date_available: availableAuto ?? null,
+      fx_rate: form.gross_currency === baseCurrency ? null : form.fx_rate,
     }
     setSaving(true)
     try {
@@ -252,6 +256,7 @@ export default function EntryModal({ open, entry, initialSources, onClose, onSav
           ...emptyPayload(),
           source_id: payload.source_id,
           gross_currency: payload.gross_currency,
+          fx_rate: payload.fx_rate,
           status: payload.status,
           date_withdrawn: payload.status === 'Withdrawn' || payload.status === 'In Bank' ? todayISO() : null,
           date_cleared: payload.status === 'In Bank' ? todayISO() : null,
@@ -330,11 +335,15 @@ export default function EntryModal({ open, entry, initialSources, onClose, onSav
               />
             </div>
             <div className="w-[92px] shrink-0">
-              <Select
+              <Input
+                aria-label="Currency code"
                 value={form.gross_currency}
-                onChange={v => { currencyTouched.current = true; set('gross_currency', v) }}
-                options={CURRENCIES.map(c => ({ value: c, label: c }))}
-                className="h-8 rounded-full bg-raised text-xs px-3"
+                maxLength={3}
+                onChange={e => {
+                  const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, '')
+                  setForm(prev => ({ ...prev, gross_currency: v, fx_rate: lastRates.current[v] ?? null }))
+                }}
+                className="h-8 rounded-full bg-raised text-xs px-3 text-center uppercase"
               />
             </div>
           </div>
@@ -350,6 +359,15 @@ export default function EntryModal({ open, entry, initialSources, onClose, onSav
               Edit fees
             </button>
           </div>
+          {form.gross_currency !== baseCurrency && (
+            <div className="mt-3 flex items-center gap-3">
+              <span className="text-xs text-ink-2 shrink-0">1 {form.gross_currency} =</span>
+              <div className="w-32">
+                <AmountInput value={form.fx_rate ?? 0} onChange={v => set('fx_rate', v || null)} suffix={baseCurrency} decimals={6} placeholder="rate" />
+              </div>
+              {!form.fx_rate && <span className="text-xs text-salmon">Needed for dashboard totals</span>}
+            </div>
+          )}
           {feeOpen && (
             <div className="mt-3 flex items-center gap-3">
               <span className="text-xs text-ink-2 shrink-0">Platform fee</span>
